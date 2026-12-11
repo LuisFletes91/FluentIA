@@ -1,3 +1,6 @@
+# FluentAI repository instructions
+Read SPEC.md before changing code. Implement one milestone at a time, beginning M0. Keep TypeScript strict, validate API payloads, isolate providers, use migrations and RLS. No fabricated metrics, no pronunciation scores derived from text, no API secrets in browser or source control. Default mock mode for tests, clearly label mock UI. Verify current official provider docs and supported model IDs. Never make paid live calls without user approval. Run lint, typecheck and tests after changes; report failures and manual checks not executed. Keep README and .env.example current. Avoid broad refactors and commercial features. Ask before destructive operations or deployment. Use English UI and Spanish feedback. Do not claim C1 certification.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
