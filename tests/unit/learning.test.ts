@@ -3,14 +3,22 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PROFILE } from "@/lib/contracts/profile";
 import { createMemoryProfileStore } from "@/lib/data/memory-profile-store";
-import { ACTIVITIES, buildDailyPlan } from "@/lib/learning/features";
-import { SCENARIOS } from "@/lib/learning/scenarios";
+import { ACTIVITIES, buildDailyPlan, SHIPPED_MILESTONES } from "@/lib/learning/features";
+import { SCENARIOS, scenariosInPracticeOrder } from "@/lib/learning/scenarios";
 
 describe("daily plan", () => {
-  it("shows no activities in M0 instead of inventing a plan", () => {
-    const plan = buildDailyPlan(60);
+  it("shows no activities when nothing has shipped instead of inventing a plan", () => {
+    const plan = buildDailyPlan(60, new Set(["M0"]));
     expect(plan.items).toEqual([]);
     expect(plan.unavailable).toHaveLength(ACTIVITIES.length);
+  });
+
+  it("offers only the M1 activities in this build", () => {
+    expect(SHIPPED_MILESTONES.has("M1")).toBe(true);
+    expect(SHIPPED_MILESTONES.has("M2")).toBe(false);
+    const plan = buildDailyPlan(60);
+    expect(plan.items.map((i) => i.activity.id)).toEqual(["conversation", "feedback"]);
+    expect(plan.unavailable.map((a) => a.id)).toEqual(["sentence_building", "pronunciation", "listening", "chunks"]);
   });
 
   it("uses the SPEC defaults when every module ships", () => {
@@ -50,6 +58,21 @@ describe("scenario catalog", () => {
       "sales-forecast",
       "farm-management",
     ]);
+  });
+});
+
+describe("scenario ordering", () => {
+  it("lists casual scenarios first and keeps professional difficulty increasing", () => {
+    const ordered = scenariosInPracticeOrder();
+    expect(ordered.slice(0, 2).map((s) => s.mode)).toEqual(["casual", "casual"]);
+    const business = ordered.filter((s) => s.mode === "business").map((s) => s.difficulty);
+    expect(business).toEqual([...business].sort());
+  });
+
+  it("carries the same instructions as the seed migration", () => {
+    const dir = path.resolve(__dirname, "../../supabase/migrations");
+    const sql = readdirSync(dir).map((f) => readFileSync(path.join(dir, f), "utf8")).join("\n");
+    for (const s of SCENARIOS) expect(sql).toContain(`'${s.instructions}'`);
   });
 });
 

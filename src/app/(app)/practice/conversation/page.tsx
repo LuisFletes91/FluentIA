@@ -1,29 +1,30 @@
-import { ComingSoon } from "@/components/coming-soon";
-import { SCENARIOS } from "@/lib/learning/scenarios";
+import { Suspense } from "react";
+import { ConversationLauncher } from "@/components/conversation/conversation-launcher";
+import { isMockMode } from "@/lib/env";
+import { scenariosInPracticeOrder } from "@/lib/learning/scenarios";
 
-export default function ConversationPage() {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+async function Launcher({ searchParams }: { searchParams: SearchParams }) {
+  const mock = isMockMode();
+  const params = await searchParams;
+  // Test hooks, honored in mock mode only: ?mock_mic=denied and ?mock_drop=<turns>.
+  const mockMicDenied = mock && params.mock_mic === "denied";
+  const drop = mock && typeof params.mock_drop === "string" ? Number.parseInt(params.mock_drop, 10) : Number.NaN;
   return (
-    <div className="space-y-6">
-      <ComingSoon
-        title="Conversation"
-        milestone="M1"
-        description="Live voice conversation with a tutor, transcript and structured feedback arrive in M1."
-      />
-      <section aria-labelledby="scenarios-title">
-        <h2 id="scenarios-title" className="text-lg font-semibold">
-          Scenarios
-        </h2>
-        <ul className="mt-2 grid gap-2 sm:grid-cols-2">
-          {SCENARIOS.map((scenario) => (
-            <li key={scenario.id} className="rounded-md border border-border bg-surface p-3">
-              <span className="font-medium">{scenario.title}</span>
-              <span className="block text-xs text-muted">
-                {scenario.mode} · difficulty {scenario.difficulty}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </div>
+    <ConversationLauncher
+      scenarios={scenariosInPracticeOrder()}
+      mock={mock}
+      mockMicDenied={mockMicDenied}
+      mockDropAfter={Number.isInteger(drop) && drop > 0 ? drop : undefined}
+    />
+  );
+}
+
+export default function ConversationPage({ searchParams }: { searchParams: SearchParams }) {
+  return (
+    <Suspense fallback={<p className="text-muted">Loading scenarios…</p>}>
+      <Launcher searchParams={searchParams} />
+    </Suspense>
   );
 }

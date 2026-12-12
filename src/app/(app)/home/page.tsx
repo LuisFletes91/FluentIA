@@ -21,8 +21,7 @@ export default async function HomePage() {
         <div className="rounded-lg border border-border bg-surface p-4" data-testid="plan-empty">
           <p className="font-semibold">No practice activities are available yet.</p>
           <p className="mt-1 text-sm text-muted">
-            Aún no hay actividades disponibles. La conversación por voz llega en el hito M1. No mostramos puntajes ni
-            progreso inventados.
+            Aún no hay actividades disponibles. No mostramos puntajes ni progreso inventados.
           </p>
         </div>
       ) : (

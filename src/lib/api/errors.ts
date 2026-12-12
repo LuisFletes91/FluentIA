@@ -10,6 +10,11 @@ export type ApiErrorCode =
   | "rate_limited"
   | "provider_not_configured"
   | "paid_calls_not_authorized"
+  | "conflict"
+  | "session_closed"
+  | "session_time_limit"
+  | "analysis_failed"
+  | "provider_error"
   | "internal_error";
 
 export type ApiErrorBody = { code: ApiErrorCode; message: string; retryable: boolean };
@@ -23,6 +28,11 @@ const STATUS: Record<ApiErrorCode, number> = {
   rate_limited: 429,
   provider_not_configured: 503,
   paid_calls_not_authorized: 403,
+  conflict: 409,
+  session_closed: 409,
+  session_time_limit: 409,
+  analysis_failed: 502,
+  provider_error: 502,
   internal_error: 500,
 };
 
