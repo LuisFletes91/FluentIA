@@ -18,7 +18,8 @@ export type RealtimeClientSecret = {
 
 export interface RealtimeProvider {
   readonly source: ProviderSource;
-  createClientSecret(input: { sessionId: string; instructions: string }): Promise<RealtimeClientSecret>;
+  /** userId is only used to derive a hashed safety identifier for the provider. */
+  createClientSecret(input: { sessionId: string; instructions: string; userId?: string }): Promise<RealtimeClientSecret>;
 }
 
 export type AnalysisResult = {
@@ -30,7 +31,7 @@ export type AnalysisResult = {
 
 export interface AnalysisProvider {
   readonly source: ProviderSource;
-  analyzeTranscript(input: { sessionId: string; turns: TranscriptTurn[] }): Promise<AnalysisResult>;
+  analyzeTranscript(input: { sessionId: string; turns: TranscriptTurn[]; signal?: AbortSignal }): Promise<AnalysisResult>;
 }
 
 /** Pronunciation must come from acoustic evidence; mock mode returns not_evaluated. */
@@ -61,7 +62,13 @@ export type Providers = {
 
 export class ProviderError extends Error {
   constructor(
-    readonly code: "provider_not_configured" | "paid_calls_not_authorized" | "not_implemented",
+    readonly code:
+      | "provider_not_configured"
+      | "paid_calls_not_authorized"
+      | "not_implemented"
+      | "upstream_error"
+      | "invalid_output"
+      | "timeout",
     message: string,
   ) {
     super(message);

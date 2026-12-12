@@ -1,4 +1,3 @@
-import { reportSchema } from "@/lib/contracts/report";
 import type {
   AnalysisProvider,
   PronunciationProvider,
@@ -6,7 +5,7 @@ import type {
   RealtimeProvider,
   SpeechSynthesisProvider,
 } from "@/lib/providers/types";
-import { MOCK_REPORT } from "@/lib/providers/mock/fixtures";
+import { buildMockReport } from "@/lib/providers/mock/analysis";
 
 export const MOCK_MODEL = "mock-model";
 export const MOCK_PROMPT_VERSION = "mock-v1";
@@ -25,9 +24,9 @@ const realtime: RealtimeProvider = {
 
 const analysis: AnalysisProvider = {
   source: "mock",
-  async analyzeTranscript() {
-    // Validate even fixtures: the same gate real provider output goes through.
-    const report = reportSchema.parse(MOCK_REPORT);
+  async analyzeTranscript({ turns }) {
+    // Cites the real turns of the session (not the fixed fixture ids).
+    const report = buildMockReport(turns);
     return { source: "mock", report, promptVersion: MOCK_PROMPT_VERSION, model: MOCK_MODEL };
   },
 };

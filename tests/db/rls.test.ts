@@ -181,6 +181,76 @@ describe.skipIf(!adminUrl)("database schema and RLS", () => {
     expect(rows).toEqual([]);
   });
 
+  it("M1: orders turns by a monotonic seq and keeps dedupe", async () => {
+    await as(ALICE.id, async (c) => {
+      const sessionId = (
+        await c.query("insert into public.sessions (user_id, scenario_id, mode) values ($1, $2, 'conversation') returning id", [ALICE.id, SCENARIO_ID])
+      ).rows[0].id as string;
+      for (const id of ["z-last-alpha", "a-first-alpha", "m-mid-alpha"]) {
+        await c.query(
+          "insert into public.turns (session_id, user_id, provider_event_id, role, text) values ($1, $2, $3, 'user', 'hi')",
+          [sessionId, ALICE.id, id],
+        );
+      }
+      const { rows } = await c.query("select provider_event_id from public.turns where session_id = $1 order by seq", [sessionId]);
+      expect(rows.map((r) => r.provider_event_id)).toEqual(["z-last-alpha", "a-first-alpha", "m-mid-alpha"]);
+      await expect(
+        c.query("insert into public.turns (session_id, user_id, provider_event_id, role, text, seq) values ($1, $2, 'x', 'user', 'hi', 1)", [sessionId, ALICE.id]),
+      ).rejects.toThrow(/identity|cannot insert/i);
+    });
+  });
+
+  it("M1: hides another user's turns, reports and usage events and blocks flagging them", async () => {
+    const bobSession = await seedSession(BOB.id);
+    const { rows: turn } = await db.query(
+      "insert into public.turns (session_id, user_id, provider_event_id, role, text) values ($1, $2, 'bob_evt', 'user', 'Bob speaking') returning id",
+      [bobSession, BOB.id],
+    );
+    await db.query(
+      "insert into public.reports (session_id, user_id, schema_version, prompt_version, payload) values ($1, $2, 1, 'p1', '{}')",
+      [bobSession, BOB.id],
+    );
+    await db.query("insert into public.usage_events (user_id, provider, operation, units) values ($1, 'openai', 'realtime_client_secret', 1)", [BOB.id]);
+
+    const bobSessionWithoutReport = await seedSession(BOB.id);
+    await as(ALICE.id, async (c) => {
+      expect((await c.query("select id from public.turns where id = $1", [turn[0].id])).rows).toEqual([]);
+      expect((await c.query("select id from public.reports where session_id = $1", [bobSession])).rows).toEqual([]);
+      expect((await c.query("select id from public.usage_events where operation = 'realtime_client_secret'")).rows).toEqual([]);
+      const flagged = await c.query("update public.turns set flagged_incorrect = true where id = $1", [turn[0].id]);
+      expect(flagged.rowCount).toBe(0);
+      await expect(
+        c.query("insert into public.reports (session_id, user_id, schema_version, prompt_version, payload) values ($1, $2, 1, 'p', '{}')", [bobSessionWithoutReport, ALICE.id]),
+      ).rejects.toThrow(/foreign key/);
+    });
+    await as(ALICE.id, async (c) => {
+      await expect(
+        c.query("insert into public.usage_events (user_id, provider, operation, units) values ($1, 'openai', 'x', 1)", [BOB.id]),
+      ).rejects.toThrow(/row-level security/);
+    });
+    const { rows } = await db.query("select flagged_incorrect from public.turns where id = $1", [turn[0].id]);
+    expect(rows[0].flagged_incorrect).toBe(false);
+  });
+
+  it("M1: lets an owner flag their own turn and count recent usage events", async () => {
+    await as(ALICE.id, async (c) => {
+      const sessionId = (
+        await c.query("insert into public.sessions (user_id, scenario_id, mode) values ($1, $2, 'conversation') returning id", [ALICE.id, SCENARIO_ID])
+      ).rows[0].id as string;
+      const { rows } = await c.query(
+        "insert into public.turns (session_id, user_id, provider_event_id, role, text) values ($1, $2, 'mine', 'user', 'hi') returning id",
+        [sessionId, ALICE.id],
+      );
+      const updated = await c.query("update public.turns set flagged_incorrect = true where id = $1 returning flagged_incorrect", [rows[0].id]);
+      expect(updated.rows[0].flagged_incorrect).toBe(true);
+      await c.query("insert into public.usage_events (user_id, provider, operation, units) values ($1, 'openai', 'realtime_client_secret', 1)", [ALICE.id]);
+      const { rows: count } = await c.query(
+        "select count(*)::int as n from public.usage_events where operation = 'realtime_client_secret' and created_at >= now() - interval '1 hour'",
+      );
+      expect(count[0].n).toBe(1);
+    });
+  });
+
   it("cascades all user data when the account is deleted", async () => {
     const temp = { id: randomUUID(), email: "temp@example.test" };
     await db.query("insert into public.allowed_emails (email) values ($1)", [temp.email]);

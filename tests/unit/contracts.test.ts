@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createSessionRequest, reviewAnswerRequest, turnRequest } from "@/lib/contracts/api";
+import { createSessionRequest, finishRequest, flagTurnRequest, reviewAnswerRequest, turnRequest } from "@/lib/contracts/api";
 import { DEFAULT_PROFILE, isValidTimezone, profileSchema, profileUpdateSchema } from "@/lib/contracts/profile";
 import { reportSchema } from "@/lib/contracts/report";
 import { MOCK_REPORT } from "@/lib/providers/mock/fixtures";
@@ -19,6 +19,22 @@ describe("HTTP contracts", () => {
     expect(turnRequest.safeParse({ eventId: "e1", role: "user", text: "Hi", startMs: 10, endMs: 5 }).success).toBe(false);
     expect(turnRequest.safeParse({ eventId: "e1", role: "system", text: "Hi" }).success).toBe(false);
     expect(turnRequest.safeParse({ eventId: "e1", role: "user", text: "a".repeat(4001) }).success).toBe(false);
+  });
+
+  it("allows omitting durationMinutes (server decides)", () => {
+    expect(createSessionRequest.safeParse({ scenarioId: uuid, mode: "conversation" }).success).toBe(true);
+    expect(createSessionRequest.safeParse({ scenarioId: uuid, mode: "conversation", durationMinutes: 4 }).success).toBe(false);
+  });
+
+  it("validates finish and flag bodies", () => {
+    expect(finishRequest.safeParse({ transcriptComplete: true, reason: "user" }).success).toBe(true);
+    expect(finishRequest.safeParse({ transcriptComplete: false, reason: "connection_lost" }).success).toBe(true);
+    expect(finishRequest.safeParse({ transcriptComplete: false, reason: "timeout" }).success).toBe(true);
+    expect(finishRequest.safeParse({ transcriptComplete: true, reason: "other" }).success).toBe(false);
+    expect(finishRequest.safeParse({ reason: "user" }).success).toBe(false);
+    expect(finishRequest.safeParse({ transcriptComplete: true, reason: "user", extra: 1 }).success).toBe(false);
+    expect(flagTurnRequest.safeParse({ flaggedIncorrect: true }).success).toBe(true);
+    expect(flagTurnRequest.safeParse({ flaggedIncorrect: "true" }).success).toBe(false);
   });
 
   it("validates review ratings", () => {

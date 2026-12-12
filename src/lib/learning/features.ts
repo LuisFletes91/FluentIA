@@ -19,11 +19,11 @@ export const ACTIVITIES: readonly Activity[] = [
   { id: "pronunciation", label: "Pronunciation lab", defaultMinutes: 10, href: "/practice/pronunciation", milestone: "M3" },
   { id: "listening", label: "Listening", defaultMinutes: 10, href: "/practice/listening", milestone: "M3" },
   { id: "chunks", label: "Chunks review", defaultMinutes: 5, href: "/practice/review", milestone: "M2" },
-  { id: "feedback", label: "Feedback review", defaultMinutes: 5, href: "/practice/review", milestone: "M1" },
+  { id: "feedback", label: "Feedback review", defaultMinutes: 5, href: "/progress", milestone: "M1" },
 ];
 
-/** Milestones delivered in this build. M0 ships no learning activity yet. */
-export const SHIPPED_MILESTONES: ReadonlySet<string> = new Set<string>(["M0"]);
+/** Milestones delivered in this build. M1 ships the voice conversation loop and session reports. */
+export const SHIPPED_MILESTONES: ReadonlySet<string> = new Set<string>(["M0", "M1"]);
 
 export function isActivityAvailable(activity: Activity, shipped: ReadonlySet<string> = SHIPPED_MILESTONES) {
   return shipped.has(activity.milestone);

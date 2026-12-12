@@ -9,6 +9,25 @@ describe("parseServerEnv", () => {
     expect(getAllowedEmails(env)).toEqual(["learner@fluentai.test"]);
   });
 
+  it("applies the documented session limits and lets env override them", () => {
+    const env = parseServerEnv({});
+    expect(env.FLUENTAI_MAX_DAILY_SESSIONS).toBe(3);
+    expect(env.FLUENTAI_SESSION_DEFAULT_MINUTES).toBe(20);
+    expect(env.FLUENTAI_MAX_REALTIME_SECRETS_PER_HOUR).toBe(5);
+    expect(env.FLUENTAI_ANALYSIS_TIMEOUT_MS).toBe(60_000);
+    expect(env.OPENAI_REALTIME_VOICE).toBe("marin");
+    const custom = parseServerEnv({ FLUENTAI_MAX_DAILY_SESSIONS: "6", FLUENTAI_SESSION_DEFAULT_MINUTES: "15", OPENAI_TRANSCRIPTION_MODEL: "t" });
+    expect(custom.FLUENTAI_MAX_DAILY_SESSIONS).toBe(6);
+    expect(custom.FLUENTAI_SESSION_DEFAULT_MINUTES).toBe(15);
+    expect(custom.OPENAI_TRANSCRIPTION_MODEL).toBe("t");
+  });
+
+  it("rejects invalid limits", () => {
+    expect(() => parseServerEnv({ FLUENTAI_SESSION_DEFAULT_MINUTES: "45" })).toThrow(EnvConfigError);
+    expect(() => parseServerEnv({ FLUENTAI_MAX_DAILY_SESSIONS: "0" })).toThrow(EnvConfigError);
+    expect(() => parseServerEnv({ FLUENTAI_ANALYSIS_TIMEOUT_MS: "abc" })).toThrow(EnvConfigError);
+  });
+
   it("treats empty strings as unset", () => {
     const env = parseServerEnv({ NODE_ENV: "development", NEXT_PUBLIC_SUPABASE_URL: "", OPENAI_API_KEY: "" });
     expect(env.NEXT_PUBLIC_SUPABASE_URL).toBeUndefined();

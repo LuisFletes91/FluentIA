@@ -40,6 +40,13 @@ const serverEnvSchema = z.object({
   OPENAI_API_KEY: z.string().min(1).optional(),
   OPENAI_REALTIME_MODEL: z.string().min(1).optional(),
   OPENAI_ANALYSIS_MODEL: z.string().min(1).optional(),
+  OPENAI_TRANSCRIPTION_MODEL: z.string().min(1).optional(),
+  OPENAI_REALTIME_VOICE: z.string().min(1).default("marin"),
+  /** Server-side limits (SPEC F10). Enforced on the server, never only on the client. */
+  FLUENTAI_MAX_DAILY_SESSIONS: z.coerce.number().int().min(1).max(100).default(3),
+  FLUENTAI_SESSION_DEFAULT_MINUTES: z.coerce.number().int().min(5).max(30).default(20),
+  FLUENTAI_MAX_REALTIME_SECRETS_PER_HOUR: z.coerce.number().int().min(1).max(100).default(5),
+  FLUENTAI_ANALYSIS_TIMEOUT_MS: z.coerce.number().int().min(1000).max(300_000).default(60_000),
   AZURE_SPEECH_KEY: z.string().min(1).optional(),
   AZURE_SPEECH_REGION: z.string().min(1).optional(),
 });
